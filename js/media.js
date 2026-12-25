@@ -26,10 +26,12 @@ const Media = (() => {
   }
 
   function audio(id, cap) {
-    const book = id[0] === 'w' ? 'Workbook' : 'Student’s Book', no = id.slice(1).replace('-0', '.').replace('-', '.');
+    // x05-06 = 4th edition Workbook, Unit 5 exercise 6, used until the 5th edition recording is available
+    const old = /^x(\d+)-(\d+)/.exec(id), book = id[0] === 's' ? 'Student’s Book' : 'Workbook';
+    const no = old ? `4th edition, Unit ${+old[1]} exercise ${+old[2]}` : id.slice(1).replace('-0', '.').replace('-', '.');
     if (!Vault.has(id)) return waiting(`${book} audio ${no}`, cap, id);
     const el = h(`<div class="player"><button class="pp" aria-label="Play ${book} ${no}"><img src="img/ic/play-button.svg" alt=""></button>
-      <div class="pinfo"><b>${esc(cap || 'Listen')}</b><small>${id[0] === 'w' ? 'Workbook audio' : 'Audio'} ${no}</small><input type="range" min="0" max="1000" value="0" aria-label="Position"><span class="time">0:00</span></div>
+      <div class="pinfo"><b>${esc(cap || 'Listen')}</b><small>${book === 'Workbook' ? 'Workbook audio' : 'Audio'} ${no}</small><input type="range" min="0" max="1000" value="0" aria-label="Position"><span class="time">0:00</span></div>
       <button class="mini back">−3s</button><button class="mini rate">1×</button><button class="mini loop" aria-pressed="false">Loop</button></div>`);
     const a = new Audio(), pp = el.querySelector('.pp'), im = pp.firstElementChild, r = el.querySelector('input'), tm = el.querySelector('.time');
     a.preload = 'auto';
@@ -61,7 +63,7 @@ const Media = (() => {
 
   // The recording has not been supplied; its script can still be read
   function waiting(name, cap, id) {
-    const box = h(`<div class="track"><div class="player wait"><span class="pw"><img src="img/ic/hourglass-done.svg" alt=""></span><div class="pinfo"><b>${esc(cap || 'Listen')}</b><small>${name}. This recording hasn’t been added yet.</small></div></div></div>`), sc = script(id);
+    const box = h(`<div class="track"><div class="player wait"><span class="pw"><img src="img/ic/hourglass-done.svg" alt=""></span><div class="pinfo"><b>${esc(cap || 'Listen')}</b><small>${name}. ${id[0] === 'w' ? 'There is no 5th edition recording yet. Read the script here, then try More listening practice at the end of this page.' : 'This recording hasn’t been added yet.'}</small></div></div></div>`), sc = script(id);
     if (sc) box.append(sc);
     return box;
   }
@@ -86,18 +88,22 @@ const Media = (() => {
     return el;
   }
 
-  function video(id, cap) {
+  function video(id, cap, old) {
     if (!Vault.has(id)) return waiting('Student’s Book video', cap, id);
-    const el = h(`<figure class="video"><button class="vgo"><img src="img/ic/clapper-board.svg" alt=""><b>${esc(cap)}</b><span>Tap to open the video</span></button></figure>`);
-    el.firstElementChild.onclick = async e => {
-      const b = e.currentTarget; b.querySelector('span').textContent = 'Opening the video…'; b.disabled = true;
-      try {
-        const v = h('<video controls playsinline></video>');
-        v.src = await Vault.media(id); v.onplay = () => stopOthers(v);
-        b.replaceWith(v); v.play().catch(() => {});
-      } catch { b.disabled = false; b.querySelector('span').textContent = 'Didn’t open. Tap to try again'; }
+    const v = h('<video controls playsinline></video>'), box = h('<div class="track"></div>');
+    const el = h(`<figure class="video"><button class="vgo"><img src="img/ic/clapper-board.svg" alt=""><b>${esc(cap)}</b><span>Tap to open the video</span></button></figure>`), b = el.firstElementChild;
+    v.onplay = () => stopOthers(v);
+    const open = async () => {
+      if (v.src) return v.play().catch(() => {});
+      b.querySelector('span').textContent = 'Opening the video…'; b.disabled = true;
+      try { v.src = await Vault.media(id); b.replaceWith(v); await v.play().catch(() => {}); }
+      catch { b.disabled = false; b.querySelector('span').textContent = 'Didn’t open. Tap to try again'; }
     };
-    return el;
+    b.onclick = open;
+    box.append(el);
+    if (old) box.append(h('<p class="vold">Video from the 4th edition, used until the 5th edition video arrives.</p>'));
+    const sc = script(id, v, open); if (sc) box.append(sc);
+    return box;
   }
 
   // A word read by a speaker: all words of a unit are in one track, at = [start, length] in seconds.

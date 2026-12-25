@@ -216,7 +216,7 @@ const Ex = (() => {
     },
     figs: b => h(`<div class="figs n${b.ids.length}">${b.ids.map(i => photo(i)).join('')}</div>`),
     audio: b => Media.audio(b.id, b.c),
-    video: b => Media.video(b.id, b.c),
+    video: b => Media.video(b.id, b.c, b.e4),
   };
   const counts = b => b.k in kinds || ['talk', 'speak', 'write'].includes(b.k);
   const build = (b, key) => (free[b.k] || checked)(b, key);
