@@ -49,5 +49,5 @@ const Vault = (() => {
     })().catch(e => { delete urls[id]; throw e; });
   }
   const lock = () => { store.del(LS); location.hash = ''; location.reload(); };
-  return { unlock, resume, media, size: id => index.media[id]?.s, has: id => !!index.media[id], script: id => index.scripts?.[id], clip: w => index.clips?.[w], lock, store };
+  return { unlock, resume, media, size: id => index.media[id]?.s, has: id => !!index.media[id], script: id => index.scripts?.[id], lock, store };
 })();
